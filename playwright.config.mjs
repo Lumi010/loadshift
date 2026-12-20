@@ -32,5 +32,8 @@ export default defineConfig({
     ...(process.env.LOADSHIFT_TEST_FIREFOX
       ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'], launchOptions: {} } }]
       : []),
+    ...(process.env.LOADSHIFT_TEST_WEBKIT
+      ? [{ name: 'webkit', use: { ...devices['Desktop Safari'], launchOptions: {} } }]
+      : []),
   ],
 })

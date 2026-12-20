@@ -1,10 +1,20 @@
 import { compareCapacities, flexibleTradeOff, simulate, stressTest } from '../engine/analysis.js'
+import { modelOvernightOutage } from '../engine/sequence.js'
 import { minimumModeledCapacity } from '../engine/sizing.js'
 
 self.addEventListener('message', event => {
+  const { request, scenario, slotsOff } = event.data
+  if (request === 'overnight') {
+    try {
+      self.postMessage({ type: 'overnight', value: modelOvernightOutage(scenario, slotsOff) })
+    } catch (error) {
+      self.postMessage({ type: 'error', message: error.message })
+    }
+    return
+  }
   let result
   try {
-    result = simulate(event.data)
+    result = simulate(scenario)
     self.postMessage({ type: 'result', value: result })
   } catch (error) {
     self.postMessage({ type: 'error', message: error.message })

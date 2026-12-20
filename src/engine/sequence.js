@@ -3,6 +3,19 @@ import { makeBatteryModel, prepareSlot, traceSchedule } from './dispatch.js'
 import { parseScenario, SLOT_COUNT, SOC_STEP_WH } from './scenario.js'
 import { planAhead } from './strategies.js'
 
+export function modelOvernightOutage(input, slotsOff) {
+  if (!Number.isInteger(slotsOff) || slotsOff < 1 || slotsOff > SLOT_COUNT) {
+    throw new Error('The overnight outage must fit within the second day.')
+  }
+  const today = parseScenario(input)
+  const tomorrow = {
+    ...today,
+    name: 'Next day with midnight outage',
+    slots: today.slots.map((slot, index) => index < slotsOff ? { ...slot, gridAvailable: false } : slot),
+  }
+  return simulateSequence([today, tomorrow])
+}
+
 export function simulateSequence(input) {
   if (!Array.isArray(input) || input.length < 2 || input.length > 7) {
     throw new Error('A sequence needs two to seven daily scenarios.')

@@ -17,9 +17,10 @@ export function setError(node, message = '') {
 }
 
 const decimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 })
+const energy = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 3 })
 const currency = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
 
-export const kwh = amount => `${decimal.format(amount / 1000)} kWh`
+export const kwh = amount => `${energy.format(amount / 1000)} kWh`
 export const wh = amount => `${decimal.format(amount)} Wh`
 export const pkr = milliPaisa => `Rs ${currency.format(milliPaisa / 100000)}`
 
@@ -28,8 +29,12 @@ export function duration(slots) {
   return slots % 2 === 0 ? `${hours} h` : hours === 0 ? '30 min' : `${hours} h 30 min`
 }
 
-export function percent(part, total, digits = 1) {
-  return total === 0 ? '—' : `${Number((part / total * 100).toFixed(digits))}%`
+export function percent(part, total) {
+  if (total === 0) return '—'
+  const rounded = Number((part / total * 100).toFixed(1))
+  if (rounded === 100 && part < total) return '>99.9%'
+  if (rounded === 0 && part > 0) return '<0.1%'
+  return `${rounded}%`
 }
 
 export function openDialog(dialog) {

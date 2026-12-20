@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { dispatchCsv } from '../src/engine/export.js'
 import { PRESETS } from '../src/engine/presets.js'
-import { simulateSequence } from '../src/engine/sequence.js'
+import { modelOvernightOutage, simulateSequence } from '../src/engine/sequence.js'
 
 test('full-horizon optimization can prepare for the next day without resetting charge', () => {
   const first = PRESETS[0].create()
@@ -42,4 +42,17 @@ test('sequence rejects mixed hardware configurations and oversized runs', () => 
   const home = PRESETS[0].create()
   assert.throws(() => simulateSequence([home, PRESETS[2].create()]), /same battery settings/)
   assert.throws(() => simulateSequence(Array(8).fill(home)), /two to seven/)
+})
+
+test('overnight analysis preserves the source and all existing outages on both days', () => {
+  const home = PRESETS[0].create()
+  const original = structuredClone(home)
+  const run = modelOvernightOutage(home, 6)
+  assert.deepEqual(home, original)
+  assert.equal(run.rolling.summary.essentialUnservedWh, 540)
+  assert.equal(run.optimized.summary.essentialUnservedWh, 0)
+  assert.deepEqual(run.optimized.trace.slice(0, 48).map(row => row.gridAvailable), home.slots.map(slot => slot.gridAvailable))
+  assert.deepEqual(run.optimized.trace.slice(48, 54).map(row => row.gridAvailable), Array(6).fill(false))
+  assert.deepEqual(run.optimized.trace.slice(54).map(row => row.gridAvailable), home.slots.slice(6).map(slot => slot.gridAvailable))
+  assert.throws(() => modelOvernightOutage(home, 0), /fit within the second day/)
 })

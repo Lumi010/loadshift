@@ -109,7 +109,7 @@ export function drawBattery(canvas, trace, selected, battery) {
     value => (value / 1000).toLocaleString('en-PK', { maximumFractionDigits: 2 }), selected, true)
   if (!frame) return
   const { ctx, left, y, base } = frame
-  const points = [[left(0), y(trace[0].startWh)], ...trace.map((row, i) => [left(i + 1), y(row.endWh)])]
+  const points = chargePoints(trace, left, y)
   ctx.beginPath()
   ctx.moveTo(points[0][0], base)
   points.forEach(point => ctx.lineTo(...point))
@@ -122,6 +122,30 @@ export function drawBattery(canvas, trace, selected, battery) {
   path(ctx, [[left(0), y(battery.reserveWh)], [left(trace.length), y(battery.reserveWh)]], palette.reserve, 1.5)
   ctx.setLineDash([])
   selection(frame)
+}
+
+function chargePoints(trace, left, y) {
+  return [[left(0), y(trace[0].startWh)], ...trace.map((row, i) => [left(i + 1), y(row.endWh)])]
+}
+
+export function drawOvernight(canvas, comparison) {
+  const { optimized, rolling, battery } = comparison
+  const scale = boundsFor([battery.capacityWh || 1000], 3)
+  const frame = axes(canvas, optimized.trace, scale.max, levelTicks(scale),
+    value => (value / 1000).toLocaleString('en-PK', { maximumFractionDigits: 2 }), 0, true)
+  if (!frame) return
+  const { ctx, left, y, base, height } = frame
+  const midnight = optimized.trace.length / 2
+  path(ctx, [[left(midnight), gutter.top], [left(midnight), base]], palette.highlight, 1)
+  path(ctx, chargePoints(optimized.trace, left, y), palette.battery, 2.5)
+  ctx.setLineDash([5, 4])
+  path(ctx, chargePoints(rolling.trace, left, y), '#9c581f', 2)
+  ctx.setLineDash([])
+  ctx.fillStyle = palette.tick
+  ctx.textAlign = 'center'
+  ctx.fillText('Day 1', left(midnight / 2), height - 8)
+  ctx.fillText('Midnight', left(midnight), height - 8)
+  ctx.fillText('Day 2', left(midnight * 1.5), height - 8)
 }
 
 export function slotAtPointer(canvas, event, length) {

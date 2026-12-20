@@ -1,5 +1,6 @@
 import { SLOT_COUNT, slotLabel } from '../engine/scenario.js'
 import { duration, element, kwh, make, percent, pkr, wh } from './dom.js'
+import { installOvernight } from './overnight.js'
 import { drawBattery, drawEnergy, slotAtPointer } from './plots.js'
 
 function setTable(table, headings, rows) {
@@ -37,7 +38,8 @@ export function installResults() {
   const name = element('result-name')
   const status = element('result-status')
   const strategyButtons = [element('strategy-optimized'), element('strategy-baseline'), element('strategy-backup')]
-  const viewButtons = [element('analysis-stress'), element('analysis-sizes'), element('analysis-tradeoff')]
+  const viewButtons = [...document.querySelectorAll('[aria-label="Analysis type"] button')]
+  const overnight = installOvernight(setTable)
   const energy = element('energy-chart')
   const battery = element('battery-chart')
   const slider = element('slot-slider')
@@ -129,6 +131,11 @@ export function installResults() {
     const table = element('analysis-table')
     const sizing = element('sizing-result')
     sizing.hidden = true
+    if (analysisMode === 'overnight') {
+      overnight.show(run.scenario)
+      return
+    }
+    overnight.hide()
     if (!analysis) {
       hint.textContent = 'Evaluating scenarios…'
       table.replaceChildren()

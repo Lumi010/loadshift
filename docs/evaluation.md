@@ -43,6 +43,8 @@ A controller that can respond to current conditions can still run short later. I
 
 ## Planning across midnight
 
+Use the browser's **Overnight outage** tab for a quick two-day comparison. Day two repeats day one's demand, solar, prices and outages, with a configurable outage added at midnight. The command below instead uses a separate second-day profile with higher overnight demand.
+
 ```bash
 npm run simulate-sequence -- --preset evening --file scenarios/home-midnight.json
 ```

@@ -108,8 +108,12 @@ test('compact layout has no document-wide horizontal overflow', async ({ page })
   const dimensions = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
     scroll: document.documentElement.scrollWidth,
+    wideElements: [...document.querySelectorAll('body *')].filter(node => {
+      const rect = node.getBoundingClientRect()
+      return rect.right > document.documentElement.clientWidth && !node.closest('.table-wrap')
+    }).slice(0, 6).map(node => node.id || node.className || node.tagName),
   }))
-  expect(dimensions.scroll).toBe(dimensions.width)
+  expect(dimensions.scroll, `Elements extending past the viewport: ${dimensions.wideElements.join(', ')}`).toBe(dimensions.width)
   await page.getByRole('link', { name: 'View results' }).click()
   await expect(page.locator('#simulation-results')).toBeInViewport()
 })
@@ -138,4 +142,22 @@ test('historical solar preset exposes its source and computes locally', async ({
   await expect(page.locator('#result-name')).toHaveText('Karachi · historical solar')
   await expect(page.getByRole('link', { name: 'NASA source' })).toHaveAttribute('href', /https:\/\/power\.larc\.nasa\.gov/)
   expect(nasaRequests).toBe(0)
+})
+
+test('overnight analysis updates the two-day forecast and exports continuous traces', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Overnight outage' }).click()
+  const table = page.locator('#analysis-table')
+  await expect(table.getByRole('row', { name: /Essential energy unserved/ })).toContainText('0.54 kWh')
+  await expect(table.getByRole('row', { name: /Battery at midnight/ })).toContainText('1.2 kWh')
+  await page.getByLabel('Added outage from midnight').selectOption('12')
+  await expect(table.getByRole('row', { name: /Essential energy unserved/ })).toContainText('1.08 kWh')
+  const downloaded = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download two-day dispatch CSV' }).click()
+  const csv = await readFile(await (await downloaded).path(), 'utf8')
+  expect(csv.trimEnd().split('\r\n')).toHaveLength(385)
+  expect(csv).toContain('rolling-day-ahead,2,00:00')
+  await page.getByRole('button', { name: 'Forecast stress' }).click()
+  await expect(page.getByLabel('Added outage from midnight')).toBeHidden()
+  await expect(table).toContainText('Perfect foresight')
 })

@@ -150,15 +150,36 @@
 
           <section class="panel table-panel stress-panel" aria-labelledby="analysis-title">
             <div class="panel-heading chart-header">
-              <div><h2 id="analysis-title">What-if analysis</h2><p>Test forecast changes or compare battery sizes.</p></div>
+              <div><h2 id="analysis-title">What-if analysis</h2></div>
               <div class="segmented" role="group" aria-label="Analysis type">
                 <button id="analysis-stress" type="button" aria-pressed="true">Forecast stress</button>
                 <button id="analysis-sizes" type="button" aria-pressed="false">Battery sizes</button>
                 <button id="analysis-tradeoff" type="button" aria-pressed="false">Flexible load</button>
+                <button id="analysis-overnight" type="button" aria-pressed="false">Overnight outage</button>
               </div>
             </div>
-            <p id="analysis-hint" class="analysis-hint"></p>
+            <p id="analysis-hint" class="analysis-hint" role="status"></p>
             <p id="sizing-result" class="sizing-result" hidden></p>
+            <div id="overnight-settings" class="overnight-settings" hidden>
+              <label for="overnight-length">Added outage from midnight</label>
+              <select id="overnight-length">
+                <option value="2">1 hour</option><option value="4">2 hours</option>
+                <option value="6" selected>3 hours</option><option value="8">4 hours</option>
+                <option value="12">6 hours</option>
+              </select>
+            </div>
+            <div id="overnight-output" hidden>
+              <div class="battery-chart-heading"><h3>Battery charge (kWh)</h3></div>
+              <div class="chart-legend" aria-hidden="true">
+                <span><i class="key key-full"></i>Two-day forecast</span>
+                <span><i class="key key-rolling"></i>Day-ahead only</span>
+                <span><i class="key key-outage"></i>Grid outage</span>
+              </div>
+              <div class="plot plot-overnight">
+                <canvas id="overnight-chart" role="img" aria-label="Battery charge over two days. Compare the charge at midnight and the total shortfall in the table."></canvas>
+              </div>
+              <button id="overnight-export" type="button" class="button button-outline compact">Download two-day dispatch CSV</button>
+            </div>
             <div class="table-wrap"><table id="analysis-table"></table></div>
           </section>
 
@@ -188,7 +209,8 @@
       <h3>Outage-aware</h3><p>Search the day’s feasible battery states in 50 Wh steps. The search first minimizes unserved essential energy, then unserved flexible energy, then adjusted grid cost. It uses less battery movement to break ties.</p>
       <h3>Adjusted grid cost</h3><p>Add the estimated cost of replacing any battery charge used below the starting level. Use this metric to compare scenarios. Actual bills include charges outside the model.</p>
       <h3>Forecast stress</h3><p>Compare a fixed schedule, a controller that reacts to the current interval, and a plan that knows the full day. The reactive controller observes the current interval and keeps using the original forecast for later intervals.</p>
-      <p class="dialog-footnote">Presets are synthetic. LoadShift is an educational simulation of one day with planned outage flags, fixed efficiencies and a configurable battery reserve. Unused energy receives no export credit.</p>
+      <h3>Overnight outage</h3><p>Repeat the current day’s inputs and add an outage starting at midnight on day two. Compare a planner that can see both days with one that sees each day in turn. Battery charge carries forward in both cases.</p>
+      <p class="dialog-footnote">Preset loads, outages and prices are illustrative. The simulation uses fixed efficiencies and a configurable battery reserve. Unused energy receives no export credit.</p>
     </div>
   </dialog>
   <dialog id="export-dialog" class="dialog" aria-labelledby="export-dialog-title">

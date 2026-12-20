@@ -92,7 +92,7 @@ function simulate(scenario, options = {}) {
       runButton.disabled = false
     }
   })
-  worker.postMessage(scenario)
+  worker.postMessage({ request: 'comparison', scenario })
 }
 
 function cloneIntoForm(input, id) {

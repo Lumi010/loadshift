@@ -84,6 +84,27 @@ test('saved scenarios survive reload and support independent edits and copies', 
   await expect(page.getByRole('button', { name: 'Load Copy with alternative settings' })).toBeVisible()
 })
 
+test('editing in another tab cannot restore a removed scenario by accident', async ({ page, context }) => {
+  await start(page)
+  await page.getByLabel('Scenario name').fill('Shared saved scenario')
+  await page.getByRole('button', { name: 'Save scenario', exact: true }).click()
+  await expect(page.locator('#result-status')).toContainText('Scenario saved')
+  const otherTab = await context.newPage()
+  await start(otherTab)
+  await otherTab.getByRole('button', { name: 'Saved scenarios' }).click()
+  await otherTab.getByRole('button', { name: 'Remove Shared saved scenario' }).click()
+  await otherTab.getByRole('button', { name: 'Confirm removal of Shared saved scenario' }).click()
+  await expect(otherTab.getByText('There are no saved scenarios yet.')).toBeVisible()
+  await page.getByLabel('Scenario name').fill('Edits from the first tab')
+  await page.getByRole('button', { name: 'Update saved scenario' }).click()
+  await expect(page.locator('#form-error')).toContainText('removed in another tab')
+  await page.getByRole('button', { name: 'Save as a new scenario' }).click()
+  await expect(page.locator('#result-status')).toContainText('Scenario saved')
+  await page.getByRole('button', { name: 'Saved scenarios' }).click()
+  await expect(page.getByRole('button', { name: 'Load Edits from the first tab' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Load Shared saved scenario' })).toHaveCount(0)
+})
+
 test('invalid scenario and stale result cannot be exported', async ({ page }) => {
   await start(page)
   await page.getByLabel('Starting charge').fill('7')

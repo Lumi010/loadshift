@@ -50,8 +50,12 @@ export async function saveScenario(input, id = undefined) {
   const scenario = parseScenario(input)
   const key = id ?? crypto.randomUUID()
   await transaction('readwrite', (store, done, fail) => {
-    const request = store.count()
+    const request = id ? store.get(id) : store.count()
     request.onsuccess = () => {
+      if (id && !request.result) {
+        fail(new Error('This scenario was removed in another tab. Save a new copy to keep your edits.'))
+        return
+      }
       if (!id && request.result >= MAX_SAVED) {
         fail(new Error(`You can keep ${MAX_SAVED} saved scenarios. Export or remove one before saving a new one.`))
         return

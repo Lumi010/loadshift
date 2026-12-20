@@ -1,15 +1,16 @@
 import { performance } from 'node:perf_hooks'
-import { simulate } from '../src/engine/analysis.js'
+import { parseArgs } from 'node:util'
+import { createForecastEvaluator, simulate } from '../src/engine/analysis.js'
 import { SYNTHETIC_PRESETS } from '../src/engine/presets.js'
-import { outageWindows, withOutages } from '../src/engine/scenario.js'
+import { outageWindows, SLOT_COUNT, withOutages } from '../src/engine/scenario.js'
 
-const args = process.argv.slice(2)
-const value = (key, fallback) => {
-  const index = args.indexOf(key)
-  return index < 0 ? fallback : Number(args[index + 1])
-}
-const seed = value('--seed', 42891)
-const perPreset = value('--per-preset', 40)
+const { values } = parseArgs({ options: {
+  seed: { type: 'string', default: '42891' },
+  'per-preset': { type: 'string', default: '40' },
+  forecast: { type: 'boolean', default: false },
+} })
+const seed = Number(values.seed)
+const perPreset = Number(values['per-preset'])
 if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295 ||
     !Number.isInteger(perPreset) || perPreset < 1 || perPreset > 500) {
   throw new Error('Use an unsigned 32-bit --seed and --per-preset between 1 and 500.')
@@ -26,7 +27,7 @@ function sample(preset) {
   const loadFactor = 0.85 + random() * 0.5
   const shift = Math.floor(random() * 5) - 2
   const windows = outageWindows(scenario.slots).map(({ start, end }) => ({
-    start: Math.max(0, start + shift), end: Math.min(48, end + shift),
+    start: Math.max(0, start + shift), end: Math.min(SLOT_COUNT, end + shift),
   })).filter(window => window.start < window.end)
   const slots = scenario.slots.map(slot => ({
     ...slot,
@@ -57,32 +58,38 @@ function summarize(runs, key) {
   }
 }
 
-function runBatch(scenarios) {
+function runBatch(scenarios, forecast) {
   return scenarios.map(scenario => {
     const started = performance.now()
-    const result = simulate(scenario)
+    const result = forecast ? forecast(scenario.slots) : simulate(scenario)
     return { result, milliseconds: performance.now() - started }
   })
 }
 
 for (let i = 0; i < 6; i += 1) simulate(SYNTHETIC_PRESETS[i % SYNTHETIC_PRESETS.length].create())
-const grouped = SYNTHETIC_PRESETS.map(preset => ({
-  preset: preset.key,
-  runs: runBatch(Array.from({ length: perPreset }, () => sample(preset))),
-}))
+const grouped = SYNTHETIC_PRESETS.map(preset => {
+  const forecast = values.forecast ? createForecastEvaluator(simulate(preset.create())) : undefined
+  return { preset: preset.key, runs: runBatch(Array.from({ length: perPreset }, () => sample(preset)), forecast) }
+})
 const all = grouped.flatMap(group => group.runs)
 
 function report(runs) {
-  return {
+  const summary = {
     numberOfDays: runs.length,
     solarFirst: summarize(runs, 'baseline'),
     backupFirst: summarize(runs, 'backup'),
     outageAware: summarize(runs, 'optimized'),
   }
+  if (values.forecast) {
+    summary.fixedSchedule = summarize(runs, 'fixed')
+    summary.reactiveSchedule = summarize(runs, 'adaptive')
+  }
+  return summary
 }
 
 console.log(JSON.stringify({
   seed, perPreset, runtime: { node: process.version, platform: process.platform, arch: process.arch },
+  ...(values.forecast ? { forecast: 'Unperturbed preset. Observe modified inputs one interval at a time.' } : {}),
   suite: report(all),
   byPreset: Object.fromEntries(grouped.map(({ preset, runs }) => [preset, report(runs)])),
   p50ComputeMs: Number(quantile(all.map(run => run.milliseconds), .50).toFixed(3)),

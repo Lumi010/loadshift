@@ -10,9 +10,9 @@ A browser-based decision-support simulator that compares solar-first, backup-fir
 
 **LoadShift · Independent software project (AI-assisted)**
 
-Developed a local-first simulator for comparing household battery dispatch during planned load shedding. Implemented a dynamic-programming model with energy conservation, charge limits and reliability-first objectives, plus forecast stress scenarios and CSV exports. Evaluated three strategies across 120 synthetic scenarios. The optimized plan met all essential demand on 86 scenarios versus 24 for the strongest rule-based baseline.
+Built an offline-capable simulator for comparing household battery dispatch during planned load shedding. Modeled dispatch with dynamic programming over discrete battery states, including energy balance, power limits and a reserve. Benchmarked three strategies across 120 synthetic scenarios. With full forecasts, optimized dispatch met essential demand in 86 scenarios versus 24 for the strongest rule-based baseline.
 
-Use the bullets you can explain and demonstrate. The results came from synthetic scenarios rather than a field deployment, a utility partnership or a hardware installation.
+The results describe simulated scenarios. The Karachi historical profile uses NASA POWER irradiance and illustrative demand, outages and prices.
 
 ## Walkthrough outline
 

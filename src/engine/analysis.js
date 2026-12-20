@@ -1,5 +1,5 @@
 import { makeBatteryModel, prepareSlot, replacementCost, traceSchedule } from './dispatch.js'
-import { outageWindows, parseScenario, SOC_STEP_WH, withOutages } from './scenario.js'
+import { MAX_LOAD_WH, outageWindows, parseScenario, SOC_STEP_WH, withOutages } from './scenario.js'
 import { backupFirst, planAhead, respondToObservations, solarFirst } from './strategies.js'
 
 export function summarize(trace, model) {
@@ -60,11 +60,27 @@ export function replay(input, steps) {
   return { trace, summary: summarize(trace, model) }
 }
 
-export function stressTest(comparison) {
-  const { scenario, optimized } = comparison
+/** Evaluate observed conditions using the original battery configuration and starting charge. */
+export function createForecastEvaluator({ scenario, optimized }) {
   const model = makeBatteryModel(scenario.battery)
   const forecast = scenario.slots.map(slot => prepareSlot(slot, model))
   const { valueToGo } = planAhead(forecast, model, { retainValues: true })
+  return observed => {
+    const actual = parseScenario({ ...scenario, slots: observed })
+    const slots = actual.slots.map(slot => prepareSlot(slot, model))
+    const fixed = traceSchedule(slots, model, optimized.steps, 'clip')
+    const adaptive = traceSchedule(slots, model, respondToObservations(slots, model, valueToGo))
+    return {
+      ...compareDispatch(slots, model),
+      fixed: { trace: fixed, summary: summarize(fixed, model) },
+      adaptive: { trace: adaptive, summary: summarize(adaptive, model) },
+    }
+  }
+}
+
+export function stressTest(comparison) {
+  const { scenario } = comparison
+  const evaluate = createForecastEvaluator(comparison)
   const windows = outageWindows(scenario.slots)
   const shifted = slots => {
     if (windows.length === 0 || windows.at(-1).end + 2 > slots.length) return null
@@ -75,21 +91,14 @@ export function stressTest(comparison) {
       slots.map(slot => ({ ...slot, solarWh: Math.round(slot.solarWh * 0.65) })) },
     { key: 'late', label: 'Outages begin 1 hour later', modify: shifted },
     { key: 'demand', label: 'Essential demand rises by 25%', modify: slots =>
-      slots.map(slot => ({ ...slot, essentialWh: Math.min(10000, Math.round(slot.essentialWh * 1.25)) })) },
+      slots.map(slot => ({ ...slot, essentialWh: Math.min(MAX_LOAD_WH, Math.round(slot.essentialWh * 1.25)) })) },
   ]
 
   return variants.flatMap(({ key, label, modify }) => {
     const slots = modify(scenario.slots)
     if (!slots) return []
-    const variant = { ...scenario, slots }
-    const observations = slots.map(slot => prepareSlot(slot, model))
-    const adapted = traceSchedule(observations, model, respondToObservations(observations, model, valueToGo))
-    return [{
-      key, label,
-      fixed: replay(variant, optimized.steps).summary,
-      adaptive: summarize(adapted, model),
-      replanned: simulate(variant).optimized.summary,
-    }]
+    const { fixed, adaptive, optimized } = evaluate(slots)
+    return [{ key, label, fixed: fixed.summary, adaptive: adaptive.summary, replanned: optimized.summary }]
   })
 }
 

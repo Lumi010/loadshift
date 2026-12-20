@@ -2,7 +2,7 @@
 
 **Can a household keep its essential load running through a planned power cut?** LoadShift compares three battery dispatch strategies on the same 24-hour scenario. Enter an outage schedule, solar generation, electricity rates and essential or flexible demand. The simulator shows which energy was served, what the battery did and how much grid energy each strategy used.
 
-[Open the live planner](https://lumi010.github.io/loadshift/)
+[Open the live planner](https://lumi010.github.io/loadshift/) · [Start with the Karachi solar example](https://lumi010.github.io/loadshift/?preset=karachi)
 
 ![LoadShift planner showing the evening-outage scenario and its dispatch charts](docs/media/planner.webp)
 
@@ -73,6 +73,8 @@ npm run benchmark -- --seed 42891 --per-preset 40
 ```
 
 The sequence command carries charge across midnight for two to seven days. The included example compares advance knowledge of a midnight outage with planning one day at a time. See the [two-day experiment](docs/evaluation.md#planning-across-midnight).
+
+Add `--forecast` to the benchmark to compare fixed and reactive planners under the same forecast errors. The resulting reliability and cost figures are in the [forecast experiment](docs/evaluation.md#repeat-the-experiment-under-forecast-errors).
 
 To run the browser tests:
 

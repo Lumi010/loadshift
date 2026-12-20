@@ -137,8 +137,9 @@ test('historical solar preset exposes its source and computes locally', async ({
   page.on('request', request => {
     if (request.url().startsWith('https://power.larc.nasa.gov/')) nasaRequests += 1
   })
-  await start(page)
-  await page.getByLabel('Starting scenario').selectOption('karachi')
+  await page.goto('/?preset=karachi')
+  await expect(page.locator('#result-status')).toHaveText('Comparison ready')
+  await expect(page.getByLabel('Starting scenario')).toHaveValue('karachi')
   await expect(page.locator('#result-name')).toHaveText('Karachi · historical solar')
   await expect(page.getByRole('link', { name: 'NASA source' })).toHaveAttribute('href', /https:\/\/power\.larc\.nasa\.gov/)
   expect(nasaRequests).toBe(0)

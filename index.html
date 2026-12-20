@@ -144,7 +144,7 @@
 
           <section class="panel table-panel" aria-labelledby="comparison-title">
             <div class="panel-heading"><div><h2 id="comparison-title">Strategy comparison</h2><p>All three strategies start with the same charge and run on the same inputs.</p></div></div>
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Strategy comparison table">
               <table><thead><tr><th scope="col">Metric</th><th scope="col">Solar-first</th><th scope="col">Backup-first</th><th scope="col">Outage-aware</th></tr></thead><tbody id="comparison-body"></tbody></table>
             </div>
           </section>
@@ -181,12 +181,12 @@
               </div>
               <button id="overnight-export" type="button" class="button button-outline compact">Download two-day dispatch CSV</button>
             </div>
-            <div class="table-wrap"><table id="analysis-table"></table></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="What-if results table"><table id="analysis-table"></table></div>
           </section>
 
           <details class="panel table-panel slot-table-panel" id="trace-panel">
             <summary>View all 48 slots</summary>
-            <div class="table-wrap"><table id="trace-table"></table></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Half-hour dispatch table"><table id="trace-table"></table></div>
           </details>
         </div>
       </div>

@@ -41,9 +41,28 @@ npm run simulate -- --preset evening --stress
 
 A controller that can respond to current conditions can still run short later. In the delayed-outage scenario, seeing a single interval cannot reveal the timing of the rest of the outage. Compare these cases before presenting the perfect-forecast result as achievable with imperfect schedules.
 
+### Repeat the experiment under forecast errors
+
+```bash
+npm run benchmark -- --seed 42891 --per-preset 40 --forecast
+```
+
+The fixed and reactive policies start with the original, unperturbed forecast for each preset. They face the same 120 realized scenarios used in the first benchmark. The fixed policy clips its original actions to feasible limits. The reactive policy sees the current interval, with no update to its later forecast. The perfect-foresight run uses the entire realized day.
+
+| Metric across 120 days | Fixed schedule | Reactive schedule | Perfect foresight |
+| --- | ---: | ---: | ---: |
+| Days with zero essential shortfall | 7 | 34 | 86 |
+| Mean essential shortfall (kWh/day) | 0.563 | 0.348 | 0.069 |
+| 95th-percentile essential shortfall (kWh/day) | 1.216 | 1.250 | 0.458 |
+| Mean adjusted grid cost (PKR/day) | 351.02 | 386.18 | 388.47 |
+
+Reacting reduced average shortfall and increased cost. Its 95th-percentile shortfall was slightly higher than the fixed plan’s. The modeled forecast errors deliberately include lower solar days, so the figures describe this test suite.
+
 ## Planning across midnight
 
 Use the browser's **Overnight outage** tab for a quick two-day comparison. Day two repeats day one's demand, solar, prices and outages, with a configurable outage added at midnight. The command below instead uses a separate second-day profile with higher overnight demand.
+
+![LoadShift chart comparing two battery plans across midnight with identical hardware and starting charge](media/overnight.webp)
 
 ```bash
 npm run simulate-sequence -- --preset evening --file scenarios/home-midnight.json

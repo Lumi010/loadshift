@@ -216,7 +216,9 @@ exportButton.addEventListener('click', () => openDialog(element('export-dialog')
 element('export-json').addEventListener('click', () => exportFile('json'))
 element('export-csv').addEventListener('click', () => exportFile('csv'))
 
-form.load(PRESETS[0].create(), PRESETS[0].key)
+const presetKey = new URLSearchParams(location.search).get('preset')
+const initialPreset = PRESETS.find(preset => preset.key === presetKey) ?? PRESETS[0]
+form.load(initialPreset.create(), initialPreset.key)
 simulate(form.value())
 populateSaved().catch(() => {})
 enableOffline()

@@ -1,7 +1,8 @@
 import { PRESETS } from '../engine/presets.js'
 import { parseOutageText } from '../engine/outage-import.js'
 import { parseProfileCsv, profileCsv } from '../engine/profile-csv.js'
-import { outageWindows, parseScenario, SLOT_COUNT, slotLabel, withOutages } from '../engine/scenario.js'
+import { MAX_LOAD_WH, outageWindows, parseScenario, SLOT_COUNT, slotLabel, withOutages } from '../engine/scenario.js'
+import { installApplianceForm } from './appliance-form.js'
 import { duration, element, make, openDialog, setError } from './dom.js'
 import { download } from './download.js'
 
@@ -16,8 +17,8 @@ const BATTERY_FIELDS = [
   ['closing-rate', 'closingRatePaisa', 100],
 ]
 const PROFILE_FIELDS = [
-  ['essentialWh', 'Essential energy in Wh', 10000, 1],
-  ['flexibleWh', 'Flexible energy in Wh', 10000, 1],
+  ['essentialWh', 'Essential energy in Wh', MAX_LOAD_WH, 1],
+  ['flexibleWh', 'Flexible energy in Wh', MAX_LOAD_WH, 1],
   ['solarWh', 'Solar energy in Wh', 15000, 1],
   ['ratePaisa', 'Energy rate in PKR per kWh', 25000, 100],
 ]
@@ -53,6 +54,11 @@ export function installScenarioForm({ onChange, onRun, onSave, onImport }) {
   let profile = []
   let resetValue
   let activeKey = ''
+  const applianceForm = installApplianceForm(loadProfile => {
+    profile = profile.map((slot, index) => ({ ...slot, ...loadProfile[index] }))
+    demand.value = 100
+    markChanged()
+  })
 
   for (const preset of PRESETS) options.append(new Option(preset.label, preset.key))
 
@@ -106,6 +112,7 @@ export function installScenarioForm({ onChange, onRun, onSave, onImport }) {
     resetValue = parseScenario(scenario)
     activeKey = key
     profile = resetValue.slots
+    applianceForm.reset()
     options.querySelector('[value="custom"]')?.remove()
     if (!key) options.append(new Option('Loaded scenario', 'custom'))
     options.value = key || 'custom'

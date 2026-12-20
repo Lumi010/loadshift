@@ -16,7 +16,7 @@ npm start
 
 Open [the local planner](http://127.0.0.1:4173). Start with **Home · evening cuts**, switch between the three strategy tabs, then change an outage or battery setting and rerun. **Paste schedule** accepts utility-style ranges such as `1035~1205`. It previews any increase in modeled outage time caused by rounding outward to half-hour boundaries.
 
-- Enter a profile in the slot editor, or import a spreadsheet as [profile CSV](scenarios/home-profile.csv).
+- Build a demand profile from appliance wattages and run times, enter half-hour values directly, or import a [profile CSV](scenarios/home-profile.csv).
 - Save scenarios to your browser or export a [scenario JSON](scenarios/home-evening.json) for a portable copy.
 - Download the dispatch CSV to inspect every interval in a spreadsheet.
 - Use the battery-size search to check a zero-shortfall target under fixed starting charge, reserve and power limits.

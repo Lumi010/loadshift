@@ -184,6 +184,11 @@ tbody th { font-weight: 600; color: #364d42; }
 .profile-actions + .form-error:not([hidden]) { margin-top: 8px; }
 .profile-table thead { position: sticky; top: 0; }
 .profile-table input { min-width: 75px; }
+.appliance-row { position: relative; min-width: 0; margin: 0 0 10px; padding: 10px 37px 9px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.appliance-row legend { padding: 0 5px; color: #344e42; font-size: 12px; font-weight: 650; }
+.appliance-row .remove-appliance { position: absolute; top: 3px; right: 4px; }
+.appliance-fields { display: grid; grid-template-columns: minmax(110px, 1.5fr) repeat(4, minmax(70px, 1fr)); gap: 8px; }
+.appliance-fields input, .appliance-fields select { display: block; width: 100%; min-width: 0; min-height: 34px; margin-top: 4px; padding: 5px; border: 1px solid #d6e0d7; border-radius: 6px; background: #fcfdfa; color: var(--text); font-size: 13px; }
 .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 10px 0; }
 .saved-item span { font-size: 12px; word-break: break-word; }
 .saved-actions { display: flex; align-items: center; gap: 6px; }
@@ -199,7 +204,7 @@ tbody th { font-weight: 600; color: #364d42; }
 }
 @media (max-width: 760px) {
   .topbar-inner { flex-wrap: wrap; gap: 5px 16px; padding-top: 10px; padding-bottom: 8px; min-height: 0; }
-  .topbar nav { order: 3; width: 100%; }
+  .topbar nav { order: 3; width: 100%; flex-wrap: wrap; }
   .topbar-meta { font-size: 11px; }
   .workspace { padding-top: 22px; }
   .workspace-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -207,6 +212,8 @@ tbody th { font-weight: 600; color: #364d42; }
   .intro h1 { font-size: 33px; }
   .intro-actions .jump-results { display: inline-flex; }
   .form-section input:not([type="checkbox"], [type="file"]), .form-section select { font-size: 16px; }
+  .appliance-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .appliance-fields label:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 440px) {
   .topbar-inner, .workspace { padding-left: 13px; padding-right: 13px; }
@@ -217,6 +224,7 @@ tbody th { font-weight: 600; color: #364d42; }
   .chart-panel, .table-panel { padding: 12px; }
   .panel-heading h2 { font-size: 16px; }
   .topbar-meta { color: #cddacb; }
+  .nav-button { padding-inline: 8px; }
   .outage-actions { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {

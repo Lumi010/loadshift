@@ -6,6 +6,8 @@ The version-1 scenario contains 48 half-hour intervals in local time. Each inter
 
 The profile CSV carries the three energy series and PKR/kWh rate. Its time column is `HH:MM`, with exactly one row for each point from `00:00` through `23:30`. Grid availability comes from the scenario editor. The pasted schedule accepts midnight wrapping, merges overlapping time ranges and marks every half-hour touched by an outage as unavailable. Rounding outward can overstate interruption time. The preview gives the original and modeled durations before applying them.
 
+The appliance editor builds the two demand series from wattage, start minute, run time and priority. Each appliance contributes watt-minutes to every interval it overlaps, wrapping at midnight. Each priority series converts cumulative watt-minutes to whole Wh, then differences consecutive cumulative totals. This keeps the daily total within half a Wh of the entered schedule even if many individual intervals contain fractional Wh. Exported scenarios retain the resulting demand series. Appliance names and timing drafts stay in the open editor session.
+
 ## Transition and energy balance
 
 At interval `t`, state `s` represents stored energy between minimum reserve and capacity on a 50 Wh lattice. A signed action `d` moves the battery to `s + d`. A positive action consumes `ceil(50 × d / chargeEfficiency)` Wh at the modeled household energy bus. A negative action produces `floor(50 × −d × dischargeEfficiency)` Wh at the bus. Efficiencies in these formulas are fractions between 0.5 and 1. Leading powers are divided by two for the interval limits.

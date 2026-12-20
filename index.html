@@ -88,6 +88,7 @@
               <label for="closing-rate">Closing charge replacement price</label>
               <div class="input-unit"><input id="closing-rate" name="closing-rate" type="number" min="0" max="250" step="0.01" required><span aria-hidden="true">PKR/kWh</span></div>
               <div class="advanced-actions">
+                <button type="button" class="button button-outline compact" id="build-load">Build load from appliances</button>
                 <button type="button" class="button button-outline compact" id="edit-profile">Edit 48-slot profile</button>
                 <label class="button button-outline compact file-button">Import JSON<input id="import-scenario" type="file" accept=".json,application/json"></label>
               </div>
@@ -251,6 +252,41 @@
       </form>
     </div>
   </dialog>
+
+  <dialog id="appliance-dialog" class="dialog dialog-wide" aria-labelledby="appliance-title">
+    <div class="dialog-inner">
+      <div class="panel-heading"><h2 id="appliance-title">Build load from appliances</h2><button class="icon-button dialog-close" type="button" data-close="appliance-dialog" aria-label="Close appliance editor">×</button></div>
+      <p>Enter the wattage, start time and hours of daily use for each appliance. Loads can run past midnight. Measure wattage where you can.</p>
+      <form id="appliance-form">
+        <div id="appliance-list" class="appliance-list"></div>
+        <div class="advanced-actions">
+          <button id="add-appliance" type="button" class="button button-outline compact">Add appliance</button>
+          <button id="example-appliances" type="button" class="button button-outline compact">Load example appliances</button>
+        </div>
+        <p id="appliance-preview" class="analysis-hint" role="status"></p>
+        <p id="appliance-error" class="form-error" role="alert" hidden></p>
+        <p class="field-hint">Applying replaces both demand series and resets load scale to 100%. Solar, rates and outage windows stay as entered.</p>
+        <div class="dialog-actions">
+          <button id="apply-appliances" type="submit" class="button button-primary" disabled>Apply appliance loads</button>
+          <button type="button" class="button button-outline" data-close="appliance-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <template id="appliance-template">
+    <fieldset class="appliance-row">
+      <legend>Appliance</legend>
+      <div class="appliance-fields">
+        <label>Appliance name<input data-field="name" type="text" maxlength="48" placeholder="e.g. Wi-Fi router"></label>
+        <label>Watts<input data-field="watts" type="number" min="1" max="20000" step="1" required></label>
+        <label>Start time (PKT)<input data-field="start" type="time" value="00:00" required></label>
+        <label>Hours of use<input data-field="hours" type="number" min="0.25" max="24" step="0.25" value="1" required></label>
+        <label>Priority<select data-field="priority"><option value="essential">Essential</option><option value="flexible">Flexible</option></select></label>
+      </div>
+      <button class="icon-button remove-appliance" type="button" aria-label="Remove appliance">×</button>
+    </fieldset>
+  </template>
 
   <template id="outage-template">
     <div class="outage-row">

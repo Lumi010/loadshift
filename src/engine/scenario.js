@@ -1,6 +1,7 @@
 export const SLOT_COUNT = 48
 export const SLOT_MINUTES = 30
 export const SOC_STEP_WH = 50
+export const MAX_LOAD_WH = 10000
 
 export class ScenarioError extends Error {
   constructor(errors) {
@@ -51,8 +52,8 @@ export function parseScenario(input) {
     for (let i = 0; i < slots.length; i += 1) {
       const slot = slots[i]
       if (!isObject(slot) ||
-          !integer(slot.essentialWh, 0, 10000) ||
-          !integer(slot.flexibleWh, 0, 10000) ||
+          !integer(slot.essentialWh, 0, MAX_LOAD_WH) ||
+          !integer(slot.flexibleWh, 0, MAX_LOAD_WH) ||
           !integer(slot.solarWh, 0, 15000) ||
           !integer(slot.ratePaisa, 0, 25000) ||
           typeof slot.gridAvailable !== 'boolean') {

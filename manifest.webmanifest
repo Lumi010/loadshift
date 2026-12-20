@@ -1,0 +1,14 @@
+{
+  "name": "LoadShift load-shedding planner",
+  "short_name": "LoadShift",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#142b27",
+  "background_color": "#f3f5f1",
+  "description": "Compare battery strategies for planned electricity outages.",
+  "icons": [
+    { "src": "./web/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./web/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

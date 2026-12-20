@@ -1,0 +1,24 @@
+{
+  "name": "loadshift",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare household battery dispatch strategies under planned electricity outages.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "pretest:browser": "npm run build",
+    "test:browser": "playwright test",
+    "build": "node scripts/build.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "power-profile": "node scripts/power-profile.mjs",
+    "simulate-sequence": "node scripts/simulate-sequence.mjs",
+    "simulate": "node scripts/simulate.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

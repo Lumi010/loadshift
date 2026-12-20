@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en-PK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulate household battery dispatch under planned power cuts. Compare solar-first and outage-aware schedules.">
+  <meta name="theme-color" content="#142b27">
+  <meta name="loadshift-offline" content="off">
+  <title>LoadShift · Load-shedding planner</title>
+  <link rel="icon" type="image/png" href="./web/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./web/styles.css">
+  <script type="module" src="./src/ui/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to planner</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="LoadShift home"><span class="brand-icon" aria-hidden="true"></span>LoadShift</a>
+      <nav aria-label="Workspace">
+        <button class="nav-button is-current" type="button" id="nav-planner" aria-current="page">Planner</button>
+        <button class="nav-button" type="button" id="nav-saved">Saved scenarios <span class="nav-count" id="saved-count" hidden></span></button>
+        <button class="nav-button" type="button" id="nav-method">Method</button>
+      </nav>
+      <div class="topbar-meta"><span class="status-dot" aria-hidden="true"></span><span id="offline-state">Runs on this device</span></div>
+    </div>
+  </header>
+
+  <main class="workspace" id="main">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Load-shedding planner</h1>
+        <p>Compare battery strategies for a day of outages, solar generation and household demand.</p>
+      </div>
+      <div class="intro-actions">
+        <a class="button button-outline jump-results" href="#simulation-results">View results</a>
+        <button type="button" class="button button-outline intro-export" id="open-export" disabled><span class="download-icon" aria-hidden="true"></span>Export results</button>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <aside aria-label="Scenario settings">
+        <form id="scenario-form" class="panel scenario-panel">
+          <div class="panel-heading settings-heading">
+            <h2>Scenario setup</h2>
+            <button type="button" class="text-button" id="reset-scenario">Reset</button>
+          </div>
+          <div class="form-section first-section">
+            <label for="preset">Starting scenario</label>
+            <select id="preset" name="preset"></select>
+            <p class="field-hint" id="preset-description"></p>
+            <label for="scenario-name">Scenario name</label>
+            <input id="scenario-name" name="scenario-name" type="text" maxlength="80" required>
+          </div>
+          <div class="form-section">
+            <h3>Battery</h3>
+            <label for="capacity">Usable capacity</label>
+            <div class="input-unit"><input id="capacity" name="capacity" type="number" min="0" max="20" step="0.05" required><span aria-hidden="true">kWh</span></div>
+            <div class="field-row">
+              <div><label for="initial">Starting charge</label><div class="input-unit"><input id="initial" name="initial" type="number" min="0" max="20" step="0.05" required><span aria-hidden="true">kWh</span></div></div>
+              <div><label for="reserve">Minimum reserve</label><div class="input-unit"><input id="reserve" name="reserve" type="number" min="0" max="20" step="0.05" required><span aria-hidden="true">kWh</span></div></div>
+            </div>
+            <label class="checkbox-label"><input id="grid-charge" name="grid-charge" type="checkbox"><span>Allow charging from the grid</span></label>
+          </div>
+          <div class="form-section">
+            <div class="panel-heading"><h3>Grid outages</h3><span id="outage-badge" class="badge badge-warm"></span></div>
+            <div id="outage-editor"></div>
+            <div class="outage-actions">
+              <button type="button" class="text-button add-outage" id="add-outage"><span aria-hidden="true">+</span> Add outage</button>
+              <button type="button" class="text-button" id="paste-outages">Paste schedule</button>
+            </div>
+          </div>
+          <details class="form-section advanced" id="advanced">
+            <summary>Load, solar and advanced inputs</summary>
+            <div class="advanced-content">
+              <div class="field-row">
+                <div><label for="demand-scale">Load scale</label><div class="input-unit"><input id="demand-scale" name="demand-scale" type="number" min="0" max="200" step="1" value="100" required><span aria-hidden="true">%</span></div></div>
+                <div><label for="solar-scale">Solar scale</label><div class="input-unit"><input id="solar-scale" name="solar-scale" type="number" min="0" max="200" step="1" value="100" required><span aria-hidden="true">%</span></div></div>
+              </div>
+              <div class="field-row">
+                <div><label for="charge-limit">Charge limit</label><div class="input-unit"><input id="charge-limit" name="charge-limit" type="number" min="0" max="8000" step="2" required><span aria-hidden="true">W</span></div></div>
+                <div><label for="discharge-limit">Discharge limit</label><div class="input-unit"><input id="discharge-limit" name="discharge-limit" type="number" min="0" max="8000" step="2" required><span aria-hidden="true">W</span></div></div>
+              </div>
+              <div class="field-row">
+                <div><label for="charge-eff">Charge efficiency</label><div class="input-unit"><input id="charge-eff" name="charge-eff" type="number" min="50" max="100" step="0.1" required><span aria-hidden="true">%</span></div></div>
+                <div><label for="discharge-eff">Discharge efficiency</label><div class="input-unit"><input id="discharge-eff" name="discharge-eff" type="number" min="50" max="100" step="0.1" required><span aria-hidden="true">%</span></div></div>
+              </div>
+              <label for="closing-rate">Closing charge replacement price</label>
+              <div class="input-unit"><input id="closing-rate" name="closing-rate" type="number" min="0" max="250" step="0.01" required><span aria-hidden="true">PKR/kWh</span></div>
+              <div class="advanced-actions">
+                <button type="button" class="button button-outline compact" id="edit-profile">Edit 48-slot profile</button>
+                <label class="button button-outline compact file-button">Import JSON<input id="import-scenario" type="file" accept=".json,application/json"></label>
+              </div>
+            </div>
+          </details>
+
+          <div class="form-footer">
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            <button class="button button-primary" id="run" type="submit">Run comparison <span aria-hidden="true">→</span></button>
+            <button class="button button-outline" type="button" id="save-scenario">Save scenario</button>
+            <button class="text-button" type="button" id="save-copy" hidden>Save as a new scenario</button>
+          </div>
+        </form>
+      </aside>
+
+      <div class="results-column" id="simulation-results" tabindex="-1">
+        <div class="results-heading">
+          <h2>Simulation results</h2>
+          <p class="results-context"><span id="result-name"></span><span id="result-status" role="status">Starting simulation…</span></p>
+        </div>
+        <div id="results" hidden>
+          <div class="metrics" id="metrics" aria-label="Comparison highlights"></div>
+
+          <section class="panel chart-panel" aria-labelledby="chart-title">
+            <div class="panel-heading chart-header">
+              <div><h2 id="chart-title">Daily dispatch</h2><p>Wh per 30-minute interval · PKT</p></div>
+              <div class="segmented" role="group" aria-label="Strategy shown in charts">
+                <button id="strategy-optimized" data-strategy="optimized" aria-pressed="true" type="button">Outage-aware</button>
+                <button id="strategy-baseline" data-strategy="baseline" aria-pressed="false" type="button">Solar-first</button>
+                <button id="strategy-backup" data-strategy="backup" aria-pressed="false" type="button">Backup-first</button>
+              </div>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span><i class="key key-load"></i>Load</span><span><i class="key key-solar"></i>Solar</span>
+              <span><i class="key key-grid"></i>Grid import</span><span><i class="key key-unserved"></i>Unserved energy</span>
+              <span><i class="key key-outage"></i>Grid outage</span>
+            </div>
+            <div class="plot plot-energy">
+              <canvas id="energy-chart" role="img" aria-label="Energy profile. Exact values are in the slot inspector and details table."></canvas>
+            </div>
+            <div class="battery-chart-heading">
+              <h3>Battery charge (kWh)</h3>
+              <span><i class="key key-reserve" aria-hidden="true"></i>Minimum reserve</span>
+            </div>
+            <div class="plot plot-battery">
+              <canvas id="battery-chart" role="img" aria-label="Battery charge over the day. Exact values are in the slot inspector and details table."></canvas>
+            </div>
+            <div class="slot-inspector">
+              <div class="slot-control"><label for="slot-slider">Inspect a slot</label><input id="slot-slider" type="range" min="0" max="47" value="37"></div>
+              <div id="slot-details" class="slot-details" aria-live="off"></div>
+            </div>
+          </section>
+
+          <section class="panel table-panel" aria-labelledby="comparison-title">
+            <div class="panel-heading"><div><h2 id="comparison-title">Strategy comparison</h2><p>All three strategies start with the same charge and run on the same inputs.</p></div></div>
+            <div class="table-wrap">
+              <table><thead><tr><th scope="col">Metric</th><th scope="col">Solar-first</th><th scope="col">Backup-first</th><th scope="col">Outage-aware</th></tr></thead><tbody id="comparison-body"></tbody></table>
+            </div>
+          </section>
+
+          <section class="panel table-panel stress-panel" aria-labelledby="analysis-title">
+            <div class="panel-heading chart-header">
+              <div><h2 id="analysis-title">What-if analysis</h2><p>Test forecast changes or compare battery sizes.</p></div>
+              <div class="segmented" role="group" aria-label="Analysis type">
+                <button id="analysis-stress" type="button" aria-pressed="true">Forecast stress</button>
+                <button id="analysis-sizes" type="button" aria-pressed="false">Battery sizes</button>
+                <button id="analysis-tradeoff" type="button" aria-pressed="false">Flexible load</button>
+              </div>
+            </div>
+            <p id="analysis-hint" class="analysis-hint"></p>
+            <p id="sizing-result" class="sizing-result" hidden></p>
+            <div class="table-wrap"><table id="analysis-table"></table></div>
+          </section>
+
+          <details class="panel table-panel slot-table-panel" id="trace-panel">
+            <summary>View all 48 slots</summary>
+            <div class="table-wrap"><table id="trace-table"></table></div>
+          </details>
+        </div>
+      </div>
+    </div>
+    <footer class="footer"><span>Simulation only. Preset outage windows and rates are illustrative.</span><a href="https://ke.com.pk/load-shed-schedule/" rel="noopener noreferrer" target="_blank">Official K-Electric schedule</a></footer>
+  </main>
+
+  <dialog id="saved-dialog" class="dialog" aria-labelledby="saved-dialog-title">
+    <div class="dialog-inner">
+      <div class="panel-heading"><h2 id="saved-dialog-title">Saved scenarios</h2><button class="icon-button dialog-close" type="button" data-close="saved-dialog" aria-label="Close saved scenarios">×</button></div>
+      <p>Scenarios are stored in this browser. Export JSON to keep a portable copy.</p>
+      <div id="saved-list"></div>
+      <p class="form-error" id="saved-error" role="alert" hidden></p>
+    </div>
+  </dialog>
+  <dialog id="method-dialog" class="dialog" aria-labelledby="method-dialog-title">
+    <div class="dialog-inner method-content">
+      <div class="panel-heading"><h2 id="method-dialog-title">How the strategies work</h2><button class="icon-button dialog-close" type="button" data-close="method-dialog" aria-label="Close method">×</button></div>
+      <h3>Solar-first</h3><p>Use solar immediately, store any excess, and discharge when demand exceeds solar. This strategy does not charge from the grid.</p>
+      <h3>Backup-first</h3><p>Hold the battery while the grid is available. Use surplus solar to charge and, if grid charging is allowed, restore the starting charge when power is available.</p>
+      <h3>Outage-aware</h3><p>Search the day’s feasible battery states in 50 Wh steps. The search first minimizes unserved essential energy, then unserved flexible energy, then adjusted grid cost. It uses less battery movement to break ties.</p>
+      <h3>Adjusted grid cost</h3><p>Add the estimated cost of replacing any battery charge used below the starting level. Use this metric to compare scenarios. Actual bills include charges outside the model.</p>
+      <h3>Forecast stress</h3><p>Compare a fixed schedule, a controller that reacts to the current interval, and a plan that knows the full day. The reactive controller observes the current interval and keeps using the original forecast for later intervals.</p>
+      <p class="dialog-footnote">Presets are synthetic. LoadShift is an educational simulation of one day with planned outage flags, fixed efficiencies and a configurable battery reserve. Unused energy receives no export credit.</p>
+    </div>
+  </dialog>
+  <dialog id="export-dialog" class="dialog" aria-labelledby="export-dialog-title">
+    <div class="dialog-inner">
+      <div class="panel-heading"><h2 id="export-dialog-title">Export results</h2><button class="icon-button dialog-close" type="button" data-close="export-dialog" aria-label="Close export">×</button></div>
+      <p>Export the scenario used by the current result or download half-hour traces for all three strategies.</p>
+      <div class="dialog-actions"><button type="button" class="button button-primary" id="export-csv">Download dispatch CSV</button><button type="button" class="button button-outline" id="export-json">Download scenario JSON</button></div>
+    </div>
+  </dialog>
+  <dialog id="outage-dialog" class="dialog" aria-labelledby="outage-dialog-title">
+    <div class="dialog-inner">
+      <div class="panel-heading"><h2 id="outage-dialog-title">Paste a daily outage schedule</h2><button class="icon-button dialog-close" type="button" data-close="outage-dialog" aria-label="Close outage schedule">×</button></div>
+      <p>Enter one range per line. Formats such as 10:35–12:05 and 1035~1205 both work. Every half-hour touched by an outage is treated as off.</p>
+      <form id="outage-form">
+        <label for="outage-input">Outage time ranges in PKT</label>
+        <textarea id="outage-input" rows="4" maxlength="4096" placeholder="10:35–12:05&#10;18:30–21:00"></textarea>
+        <p class="analysis-hint" id="outage-import-preview" aria-live="polite"></p>
+        <p class="form-error" id="outage-import-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="submit" class="button button-primary" id="apply-outage-import" disabled>Replace outage windows</button>
+          <button type="button" class="button button-outline" data-close="outage-dialog">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="profile-dialog" class="dialog dialog-wide" aria-labelledby="profile-dialog-title">
+    <div class="dialog-inner">
+      <div class="panel-heading"><div><h2 id="profile-dialog-title">Half-hour profile</h2><p>Enter watt-hours and a PKR/kWh energy rate for each interval. Outages are set separately.</p></div><button class="icon-button dialog-close" type="button" data-close="profile-dialog" aria-label="Close profile editor">×</button></div>
+      <form id="profile-form">
+        <div class="advanced-actions profile-actions">
+          <label class="button button-outline compact file-button">Import 48-slot CSV<input id="import-profile" type="file" accept=".csv,text/csv"></label>
+          <button type="button" class="button button-outline compact" id="export-profile">Download profile CSV</button>
+        </div>
+        <p class="form-error" id="profile-error" role="alert" hidden></p>
+        <p class="analysis-hint" id="profile-status" role="status"></p>
+        <div class="table-wrap profile-table"><table><thead><tr><th scope="col">Time (PKT)</th><th scope="col">Essential Wh</th><th scope="col">Flexible Wh</th><th scope="col">Solar Wh</th><th scope="col">PKR/kWh</th></tr></thead><tbody id="profile-body"></tbody></table></div>
+        <div class="dialog-actions"><button type="submit" class="button button-primary">Apply profile</button><button type="button" class="button button-outline" data-close="profile-dialog">Cancel</button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <template id="outage-template">
+    <div class="outage-row">
+      <label><span class="sr-only">Start</span><select class="outage-start"></select></label>
+      <span aria-hidden="true">→</span>
+      <label><span class="sr-only">End</span><select class="outage-end"></select></label>
+      <button type="button" class="icon-button remove-outage" aria-label="Remove outage">×</button>
+    </div>
+  </template>
+</body>
+</html>

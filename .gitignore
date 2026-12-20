@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
+.loadshift-build.lock
+.loadshift-stage-*/
+.loadshift-backup-*/
